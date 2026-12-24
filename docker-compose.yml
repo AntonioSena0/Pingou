@@ -1,0 +1,46 @@
+services:
+  mongodb:
+    image: mongo:9.0.9
+    container_name: pingou_db
+    env_file:
+      - ./api/.env
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD-SHELL", "mongosh", "-u", "$$MONGO_INITDB_ROOT_USERNAME", "-p", "$$MONGO_INITDB_ROOT_PASSWORD", "--authenticationDatabase", "admin", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      pingou-network:
+
+  backend:
+    build:
+      context: ./api
+      dockerfile: Dockerfile
+    container_name: pingou_app
+    env_file:
+      - ./api/.env
+    ports:
+      - "8080:8080"
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    networks:
+      pingou-network:
+
+  httpbin:
+    image: mccutchen/go-httpbin
+    ports:
+      - "127.0.0.1:8081:8080"
+    networks:
+      pingou-network:
+
+volumes:
+  mongo_data:
+
+networks:
+  pingou-network:
+    driver: bridge
