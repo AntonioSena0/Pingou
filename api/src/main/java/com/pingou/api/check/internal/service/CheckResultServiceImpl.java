@@ -14,6 +14,8 @@ import java.net.URI;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
 
 @Slf4j
 @Service
@@ -22,23 +24,35 @@ public class CheckResultServiceImpl implements CheckResultService {
     private final MonitorFinder monitorFinder;
     private final CheckResultRepository checkResultRepository;
     private final RestClient restClient;
+    private final ExecutorService checkExecutor;
 
     public CheckResultServiceImpl(
             MonitorFinder monitorFinder,
             CheckResultRepository checkResultRepository,
-            RestClient.Builder builder
+            RestClient.Builder builder,
+            ExecutorService checkExecutor
     ) {
         this.monitorFinder = monitorFinder;
         this.checkResultRepository = checkResultRepository;
         this.restClient = builder.build();
+        this.checkExecutor = checkExecutor;
     }
 
     @Override
     public List<CheckResult> checkAll() {
 
         long start = System.nanoTime();
-        List<CheckResult> results = monitorFinder.findActive()
-                .stream().map(this::check).toList();
+
+        List<CompletableFuture<CheckResult>> futures = monitorFinder.findActive()
+                .stream()
+                .map(monitor -> CompletableFuture.supplyAsync(() -> check(monitor), checkExecutor))
+                .toList();
+
+        List<CheckResult> results = futures
+                .stream()
+                .map(CompletableFuture::join)
+                .toList();
+
         log.info("Round took {} ms", elapsedMs(start));
 
         return results;
