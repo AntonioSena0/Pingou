@@ -7,7 +7,6 @@ import java.util.List;
 
 public interface CheckResultService {
 
-    List<CheckResult> checkAll();
-    List<CheckResult> runChecks(List<Monitor> monitors);
+    void dispatch(Monitor monitor);
 
 }

@@ -14,59 +14,50 @@ import java.net.URI;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 
 @Slf4j
 @Service
 public class CheckResultServiceImpl implements CheckResultService {
 
-    private final MonitorFinder monitorFinder;
     private final CheckResultRepository checkResultRepository;
     private final RestClient restClient;
     private final ExecutorService checkExecutor;
+    private final Set<String> inProgress = ConcurrentHashMap.newKeySet();
 
     public CheckResultServiceImpl(
-            MonitorFinder monitorFinder,
             CheckResultRepository checkResultRepository,
             RestClient.Builder builder,
             ExecutorService checkExecutor
     ) {
-        this.monitorFinder = monitorFinder;
         this.checkResultRepository = checkResultRepository;
         this.restClient = builder.build();
         this.checkExecutor = checkExecutor;
     }
 
-    @Override
-    public List<CheckResult> checkAll() {
-        return runChecks(monitorFinder.findActive());
+    private long elapsedMs(long start) {
+        return Duration.ofNanos(System.nanoTime() - start).toMillis();
     }
 
     @Override
-    public List<CheckResult> runChecks(List<Monitor> monitors){
+    public void dispatch(Monitor monitor) {
 
-        if (monitors.isEmpty()) {
-            return List.of();
+        if(!inProgress.add(monitor.getId())) {
+            log.info("Skipping monitor {}: still in progress", monitor.getId());
+            return;
         }
 
-        log.info("Checking {} monitors", monitors.size());
-
-        long start = System.nanoTime();
-
-        List<CompletableFuture<CheckResult>> futures = monitors
-                .stream()
-                .map(monitor -> CompletableFuture.supplyAsync(() -> check(monitor), checkExecutor))
-                .toList();
-
-        List<CheckResult> results = futures
-                .stream()
-                .map(CompletableFuture::join)
-                .toList();
-
-        log.info("Round took {} ms", elapsedMs(start));
-
-        return results;
+        CompletableFuture
+                .runAsync(() -> check(monitor), checkExecutor)
+                .whenComplete((ignored, error) -> {
+                    inProgress.remove(monitor.getId());
+                    if(error != null) {
+                        log.error("Check failed for monitor {}", monitor.getId(), error);
+                    }
+                });
 
     }
 
@@ -90,10 +81,6 @@ public class CheckResultServiceImpl implements CheckResultService {
 
         return checkResultRepository.insert(new CheckResult(null, monitor.getId(), checkedAt, successful, status, elapsedMs(start), error));
 
-    }
-
-    private long elapsedMs(long start) {
-        return Duration.ofNanos(System.nanoTime() - start).toMillis();
     }
 
 }

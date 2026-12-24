@@ -37,9 +37,7 @@ public class CheckScheduler {
                 .filter(m -> !nextRuns.getOrDefault(m.getId(), now).isAfter(now))
                 .toList();
 
-        due.forEach(m -> nextRuns.put(m.getId(), now.plusSeconds(m.getIntervalSeconds())));
-
-        checkResultService.runChecks(due);
+        due.forEach(checkResultService::dispatch);
     }
 
 }
