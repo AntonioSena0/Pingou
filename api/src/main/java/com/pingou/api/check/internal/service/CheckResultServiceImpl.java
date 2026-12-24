@@ -40,10 +40,21 @@ public class CheckResultServiceImpl implements CheckResultService {
 
     @Override
     public List<CheckResult> checkAll() {
+        return runChecks(monitorFinder.findActive());
+    }
+
+    @Override
+    public List<CheckResult> runChecks(List<Monitor> monitors){
+
+        if (monitors.isEmpty()) {
+            return List.of();
+        }
+
+        log.info("Checking {} monitors", monitors.size());
 
         long start = System.nanoTime();
 
-        List<CompletableFuture<CheckResult>> futures = monitorFinder.findActive()
+        List<CompletableFuture<CheckResult>> futures = monitors
                 .stream()
                 .map(monitor -> CompletableFuture.supplyAsync(() -> check(monitor), checkExecutor))
                 .toList();
