@@ -1,9 +1,9 @@
 package com.pingou.api.check.internal.service;
 
-import com.pingou.api.monitor.Monitor;
+import com.pingou.api.monitor.MonitorTarget;
 
 public interface CheckResultService {
 
-    void dispatch(Monitor monitor);
+    void dispatch(MonitorTarget monitor);
 
 }

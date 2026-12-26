@@ -1,7 +1,7 @@
 package com.pingou.api.check.internal.scheduler;
 
 import com.pingou.api.check.internal.service.CheckResultService;
-import com.pingou.api.monitor.Monitor;
+import com.pingou.api.monitor.MonitorTarget;
 import com.pingou.api.monitor.MonitorFinder;
 import lombok.RequiredArgsConstructor;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -24,15 +24,15 @@ public class CheckScheduler {
     @Scheduled(fixedDelay = 5, timeUnit = TimeUnit.SECONDS)
     void runDueChecks() {
         Instant now = Instant.now();
-        List<Monitor> active = monitorFinder.findActive();
+        List<MonitorTarget> active = monitorFinder.findActive();
 
         nextRuns.keySet().retainAll(active
                 .stream()
-                .map(Monitor::getId)
+                .map(MonitorTarget::getId)
                 .toList()
         );
 
-        List<Monitor> due = active
+        List<MonitorTarget> due = active
                 .stream()
                 .filter(m -> !nextRuns.getOrDefault(m.getId(), now).isAfter(now))
                 .toList();

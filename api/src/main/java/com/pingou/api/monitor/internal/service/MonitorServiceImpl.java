@@ -1,6 +1,7 @@
 package com.pingou.api.monitor.internal.service;
 
-import com.pingou.api.monitor.Monitor;
+import com.pingou.api.monitor.MonitorTarget;
+import com.pingou.api.monitor.internal.model.Monitor;
 import com.pingou.api.monitor.MonitorFinder;
 import com.pingou.api.monitor.internal.dto.MonitorRequest;
 import com.pingou.api.monitor.internal.dto.MonitorResponse;
@@ -31,8 +32,11 @@ public class MonitorServiceImpl implements MonitorService, MonitorFinder {
     }
 
     @Override
-    public List<Monitor> findActive() {
-        return monitorRepository.findByActiveTrue();
+    public List<MonitorTarget> findActive() {
+        return monitorRepository.findByActiveTrue()
+                .stream()
+                .map(MonitorMapper::toMonitorTarget)
+                .toList();
     }
 
 }
