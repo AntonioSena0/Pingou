@@ -1,6 +1,7 @@
 package com.pingou.api.alert.internal.listener;
 
 import com.pingou.api.alert.internal.enums.Transition;
+import com.pingou.api.alert.internal.event.HealthChanged;
 import com.pingou.api.alert.internal.model.Incident;
 import com.pingou.api.alert.internal.model.MonitorHealth;
 import com.pingou.api.alert.internal.repository.IncidentRepository;
@@ -8,6 +9,7 @@ import com.pingou.api.alert.internal.repository.MonitorHealthRepository;
 import com.pingou.api.check.CheckCompleted;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,6 +21,7 @@ public class CheckCompletedListener {
 
     private final MonitorHealthRepository monitorHealthRepository;
     private final IncidentRepository incidentRepository;
+    private final ApplicationEventPublisher applicationEventPublisher;
 
     @EventListener
     @Transactional
@@ -43,7 +46,9 @@ public class CheckCompletedListener {
         }
 
         if(transition != Transition.NONE) {
-            log.info("Monitor {}: {}", event.monitorId(), transition);
+            applicationEventPublisher.publishEvent(new HealthChanged(
+                    event.monitorId(), transition, event.checkedAt()
+            ));
         }
 
     }
