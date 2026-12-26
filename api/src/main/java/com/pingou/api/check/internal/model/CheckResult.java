@@ -1,4 +1,4 @@
-package com.pingou.api.check;
+package com.pingou.api.check.internal.model;
 
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.TimeSeries;

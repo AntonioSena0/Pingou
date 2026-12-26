@@ -4,6 +4,6 @@ import java.util.List;
 
 public interface MonitorFinder {
 
-    List<Monitor> findActive();
+    List<MonitorTarget> findActive();
 
 }

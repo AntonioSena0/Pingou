@@ -1,4 +1,4 @@
-package com.pingou.api.monitor;
+package com.pingou.api.monitor.internal.model;
 
 import lombok.*;
 import org.springframework.data.annotation.Id;

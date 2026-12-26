@@ -1,6 +1,6 @@
 package com.pingou.api.monitor.internal.repository;
 
-import com.pingou.api.monitor.Monitor;
+import com.pingou.api.monitor.internal.model.Monitor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.mongodb.repository.MongoRepository;

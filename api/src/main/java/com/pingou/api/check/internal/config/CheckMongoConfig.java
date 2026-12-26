@@ -1,6 +1,6 @@
 package com.pingou.api.check.internal.config;
 
-import com.pingou.api.check.CheckResult;
+import com.pingou.api.check.internal.model.CheckResult;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

@@ -1,9 +1,11 @@
 package com.pingou.api.check.internal.service;
 
-import com.pingou.api.check.CheckResult;
+import com.pingou.api.check.CheckCompleted;
+import com.pingou.api.check.internal.model.CheckResult;
 import com.pingou.api.check.internal.repository.CheckResultRepository;
-import com.pingou.api.monitor.Monitor;
+import com.pingou.api.monitor.MonitorTarget;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.core.NestedExceptionUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
@@ -25,15 +27,18 @@ public class CheckResultServiceImpl implements CheckResultService {
     private final RestClient restClient;
     private final ExecutorService checkExecutor;
     private final Set<String> inProgress = ConcurrentHashMap.newKeySet();
+    private final ApplicationEventPublisher applicationEventPublisher;
 
     public CheckResultServiceImpl(
             CheckResultRepository checkResultRepository,
             RestClient.Builder builder,
-            ExecutorService checkExecutor
+            ExecutorService checkExecutor,
+            ApplicationEventPublisher applicationEventPublisher
     ) {
         this.checkResultRepository = checkResultRepository;
         this.restClient = builder.build();
         this.checkExecutor = checkExecutor;
+        this.applicationEventPublisher = applicationEventPublisher;
     }
 
     private long elapsedMs(long start) {
@@ -41,7 +46,7 @@ public class CheckResultServiceImpl implements CheckResultService {
     }
 
     @Override
-    public void dispatch(Monitor monitor) {
+    public void dispatch(MonitorTarget monitor) {
 
         if(!inProgress.add(monitor.getId())) {
             log.info("Skipping monitor {}: still in progress", monitor.getId());
@@ -59,9 +64,9 @@ public class CheckResultServiceImpl implements CheckResultService {
 
     }
 
-    private CheckResult check(Monitor monitor) {
+    private CheckResult check(MonitorTarget monitor) {
 
-        log.info("Checking {} on {}", monitor.getUrl(), Thread.currentThread());
+        log.info("Checking {} on {}", monitor.url(), Thread.currentThread());
         Instant checkedAt = Instant.now();
         long start = System.nanoTime();
         Integer status = null;
@@ -69,7 +74,7 @@ public class CheckResultServiceImpl implements CheckResultService {
 
         try {
             status = restClient.get()
-                    .uri(URI.create(monitor.getUrl()))
+                    .uri(URI.create(monitor.url()))
                     .exchange((request, response) -> response.getStatusCode().value());
         } catch (RestClientException | IllegalArgumentException e) {
             error = NestedExceptionUtils.getMostSpecificCause(e).toString();
@@ -77,7 +82,9 @@ public class CheckResultServiceImpl implements CheckResultService {
 
         boolean successful = status != null && monitor.accepts(status);
 
-        return checkResultRepository.insert(new CheckResult(null, monitor.getId(), checkedAt, successful, status, elapsedMs(start), error));
+        CheckResult result = checkResultRepository.insert(new CheckResult(null, monitor.getId(), checkedAt, successful, status, elapsedMs(start), error));
+        applicationEventPublisher.publishEvent(new CheckCompleted(result.monitorId(), result.successful(), result.checkedAt()));
+        return result;
 
     }
 

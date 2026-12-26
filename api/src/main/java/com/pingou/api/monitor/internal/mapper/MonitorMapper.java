@@ -1,6 +1,7 @@
 package com.pingou.api.monitor.internal.mapper;
 
-import com.pingou.api.monitor.Monitor;
+import com.pingou.api.monitor.MonitorTarget;
+import com.pingou.api.monitor.internal.model.Monitor;
 import com.pingou.api.monitor.internal.dto.MonitorRequest;
 import com.pingou.api.monitor.internal.dto.MonitorResponse;
 import lombok.experimental.UtilityClass;
@@ -29,6 +30,18 @@ public class MonitorMapper {
                 .active(monitor.isActive())
                 .createdAt(monitor.getCreatedAt())
                 .build();
+    }
+
+    public MonitorTarget toMonitorTarget(Monitor monitor) {
+
+        return MonitorTarget
+                .builder()
+                .id(monitor.getId())
+                .url(monitor.getUrl())
+                .intervalSeconds(monitor.getIntervalSeconds())
+                .expectedStatuses(monitor.getExpectedStatuses())
+                .build();
+
     }
 
 }
